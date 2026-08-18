@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Iron Nest - Elevation Calculator</title>
+    <style>
+        body {
+            background-color: #1e222a;
+            color: #abb2bf;
+            font-family: 'Consolas', 'Courier New', monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: #282c34;
+            border-radius: 8px;
+            padding: 20px;
+            width: 380px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+        }
+        h1 {
+            color: #e5c07b;
+            font-size: 16px;
+            margin: 0 0 4px 0;
+            text-transform: uppercase;
+        }
+        .subtitle {
+            font-size: 11px;
+            color: #5c6370;
+            margin-bottom: 20px;
+        }
+        .group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="number"] {
+            background-color: #3e4451;
+            border: none;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 14px;
+            padding: 6px;
+            width: 70px;
+            border-radius: 4px;
+        }
+        input[type="range"] {
+            flex-grow: 1;
+            accent-color: #e5c07b;
+        }
+        .charge-val {
+            width: 70px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+        .card {
+            background-color: #21252b;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .card-header {
+            color: #e5c07b;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .elevation-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #ffffff;
+            margin: 5px 0;
+        }
+        .status {
+            font-size: 11px;
+            margin-bottom: 10px;
+        }
+        .status.success { color: #98c379; }
+        .status.alert { color: #e06c75; }
+        hr {
+            border: 0;
+            border-top: 1px solid #3e4451;
+            margin: 10px 0;
+        }
+        .info {
+            font-size: 11px;
+            color: #abb2bf;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>IRON NEST: TURRET CALCULATOR</h1>
+        <div class="subtitle">Tactical Firing Solution System</div>
+
+        <div class="group">
+            <label for="distInput">Target Distance (km):</label>
+            <div class="input-row">
+                <input type="number" id="distInput" value="6.51" min="0.1" max="30" step="0.01" oninput="syncDist('input')">
+                <input type="range" id="distSlider" value="6.51" min="0.1" max="30" step="0.01" oninput="syncDist('slider')">
+            </div>
+        </div>
+
+        <div class="group">
+            <label for="chargeSlider">Propellant Charges:</label>
+            <div class="input-row">
+                <span class="charge-val" id="chargeVal">2 charges</span>
+                <input type="range" id="chargeSlider" value="2" min="1" max="6" step="1" oninput="calculate()">
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">REQUIRED ELEVATION</div>
+            <div class="elevation-value" id="elevDisplay">0.00°</div>
+            <div class="status" id="statusDisplay"></div>
+            <hr>
+            <div class="card-header">TACTICAL FEEDBACK</div>
+            <div class="info" id="infoMinCharges"></div>
+            <div class="info" id="infoFlat"></div>
+        </div>
+    </div>
+
+    <script>
+        function syncDist(source) {
+            const input = document.getElementById('distInput');
+            const slider = document.getElementById('distSlider');
+            if (source === 'input') {
+                slider.value = input.value;
+            } else {
+                input.value = slider.value;
+            }
+            calculate();
+        }
+
+        function calculate() {
+            const dist = parseFloat(document.getElementById('distInput').value) || 0;
+            const charges = parseInt(document.getElementById('chargeSlider').value) || 1;
+            
+            document.getElementById('chargeVal').innerText = `${charges} ${charges === 1 ? 'charge' : 'charges'}`;
+
+            const elevDisplay = document.getElementById('elevDisplay');
+            const statusDisplay = document.getElementById('statusDisplay');
+            const infoMinCharges = document.getElementById('infoMinCharges');
+            const infoFlat = document.getElementById('infoFlat');
+
+            if (dist <= 0) {
+                elevDisplay.innerText = "0.00°";
+                elevDisplay.style.color = "#ffffff";
+                statusDisplay.innerText = "Enter a valid target distance greater than 0 km.";
+                statusDisplay.className = "status";
+                infoMinCharges.innerText = "";
+                infoFlat.innerText = "";
+                return;
+            }
+
+            const elevation = (dist * 12) / charges;
+            const minChargesReq = Math.ceil(dist / 5.0);
+
+            elevDisplay.innerText = `${elevation.toFixed(2)}°`;
+
+            if (elevation > 60.0) {
+                elevDisplay.style.color = "#e06c75";
+                statusDisplay.innerText = `⚠️ ANGLE EXCEEDED (Max 60°). Increase propellant to at least ${minChargesReq} charge(s).`;
+                statusDisplay.className = "status alert";
+            } else {
+                elevDisplay.style.color = "#98c379";
+                statusDisplay.innerText = "✓ Valid firing solution.";
+                statusDisplay.className = "status success";
+            }
+
+            if (minChargesReq <= 6) {
+                infoMinCharges.innerText = `• Minimum required charges: ${minChargesReq} charge(s)`;
+            } else {
+                infoMinCharges.innerText = "• Target out of reach (requires >6 charges).";
+            }
+
+            if (charges < 6 && elevation <= 60.0) {
+                const nextCharges = charges + 1;
+                const flatElev = (dist * 12) / nextCharges;
+                infoFlat.innerText = `• With ${nextCharges} charges: elevation drops to ${flatElev.toFixed(2)}° (faster flight time).`;
+            } else {
+                infoFlat.innerText = "";
+            }
+        }
+
+        calculate();
+    </script>
+</body>
+</html>
